@@ -1,6 +1,17 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use tauri::Manager;
+
+#[derive(Debug, Serialize, Deserialize, Default)]
+struct AppState { vendors: serde_json::Value, gateways: serde_json::Value, models: serde_json::Value, projects: serde_json::Value, sessions: serde_json::Value, memories: serde_json::Value, fallback_rules: serde_json::Value }
+
+fn state_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+  let dir = app.path().app_data_dir().map_err(|error| error.to_string())?;
+  std::fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
+  Ok(dir.join("state.json"))
+}
 
 #[derive(Debug, Deserialize)]
 struct ChatMessage { role: String, content: String }
@@ -74,10 +85,25 @@ async fn send_chat(gateway_id: String, base_url: String, model: String, messages
   Ok(ChatReply { content: content.to_string(), model })
 }
 
+#[tauri::command]
+fn load_app_state(app: tauri::AppHandle) -> Result<Option<AppState>, String> {
+  let path = state_path(&app)?;
+  if !path.exists() { return Ok(None); }
+  let data = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
+  serde_json::from_str(&data).map(Some).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn save_app_state(app: tauri::AppHandle, state: AppState) -> Result<(), String> {
+  let path = state_path(&app)?;
+  let data = serde_json::to_vec_pretty(&state).map_err(|error| error.to_string())?;
+  std::fs::write(path, data).map_err(|error| error.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
-    .invoke_handler(tauri::generate_handler![healthcheck, set_gateway_secret, delete_gateway_secret, has_gateway_secret, test_gateway, send_chat])
+    .invoke_handler(tauri::generate_handler![healthcheck, set_gateway_secret, delete_gateway_secret, has_gateway_secret, test_gateway, send_chat, load_app_state, save_app_state])
     .run(tauri::generate_context!())
     .expect("error while running ClearAI");
 }
