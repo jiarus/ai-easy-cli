@@ -3,6 +3,13 @@
 use serde::Serialize;
 
 #[derive(Debug, Serialize)]
+struct GatewayTestResult {
+  ok: bool,
+  status: u16,
+  message: String,
+}
+
+#[derive(Debug, Serialize)]
 struct Healthcheck {
   ok: bool,
   message: String,
@@ -32,10 +39,24 @@ fn has_gateway_secret(gateway_id: String) -> bool {
     .is_ok()
 }
 
+#[tauri::command]
+async fn test_gateway(gateway_id: String, base_url: String) -> Result<GatewayTestResult, String> {
+  let entry = keyring::Entry::new("clearai", &gateway_id).map_err(|error| error.to_string())?;
+  let key = entry.get_password().map_err(|_| "未找到该网关的 API Key".to_string())?;
+  let endpoint = format!("{}/models", base_url.trim_end_matches('/'));
+  let response = reqwest::Client::new()
+    .get(endpoint)
+    .bearer_auth(key)
+    .send().await.map_err(|error| error.to_string())?;
+  let status = response.status().as_u16();
+  let ok = response.status().is_success();
+  Ok(GatewayTestResult { ok, status, message: if ok { "网关连接正常".into() } else { format!("网关返回 HTTP {}", status) } })
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
-    .invoke_handler(tauri::generate_handler![healthcheck, set_gateway_secret, delete_gateway_secret, has_gateway_secret])
+    .invoke_handler(tauri::generate_handler![healthcheck, set_gateway_secret, delete_gateway_secret, has_gateway_secret, test_gateway])
     .run(tauri::generate_context!())
     .expect("error while running ClearAI");
 }

@@ -51,13 +51,21 @@ export default function ModelsView() {
   const saveGateway = async () => {
     setSavingGateway(true)
     try {
-      if ('__TAURI_INTERNALS__' in window && gatewayKey.trim()) {
-        await invoke('set_gateway_secret', { gatewayId: `gateway-${Date.now()}`, secret: gatewayKey.trim() })
+      const gatewayId = `gateway-${Date.now()}`
+      if (!gatewayName.trim() || !gatewayUrl.trim() || !gatewayKey.trim()) return
+      if ('__TAURI_INTERNALS__' in window) {
+        await invoke('set_gateway_secret', { gatewayId, secret: gatewayKey.trim() })
+        const result = await invoke<{ ok: boolean; message: string }>('test_gateway', { gatewayId, baseUrl: gatewayUrl.trim() })
+        if (!result.ok) throw new Error(result.message)
       }
+      const stored = JSON.parse(localStorage.getItem('clearai.gateways') ?? '[]')
+      localStorage.setItem('clearai.gateways', JSON.stringify([...stored, { id: gatewayId, name: gatewayName.trim(), baseUrl: gatewayUrl.trim(), enabled: true, secretConfigured: true }]))
       setShowAdd(false)
       setGatewayName('')
       setGatewayUrl('')
       setGatewayKey('')
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : '网关测试失败')
     } finally {
       setSavingGateway(false)
     }
