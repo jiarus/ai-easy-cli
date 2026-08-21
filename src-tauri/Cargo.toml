@@ -5,10 +5,6 @@ description = "A clear, controllable AI developer workspace"
 authors = ["ClearAI"]
 edition = "2021"
 
-[lib]
-name = "clearai_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
-
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
