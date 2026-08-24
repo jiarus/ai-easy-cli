@@ -65,7 +65,8 @@ export default function ModelsView() {
       setGatewayUrl('')
       setGatewayKey('')
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : '网关测试失败')
+      const detail = error instanceof Error ? error.message : String(error)
+      window.alert(`网关测试失败：${detail}`)
     } finally {
       setSavingGateway(false)
     }
