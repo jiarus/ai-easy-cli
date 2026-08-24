@@ -40,7 +40,10 @@ fn healthcheck() -> Healthcheck {
 #[tauri::command]
 fn set_gateway_secret(gateway_id: String, secret: String) -> Result<(), String> {
   let entry = keyring::Entry::new("clearai", &gateway_id).map_err(|error| error.to_string())?;
-  entry.set_password(&secret).map_err(|error| error.to_string())
+  entry.set_password(&secret).map_err(|error| error.to_string())?;
+  let saved = entry.get_password().map_err(|error| format!("密钥写入后无法回读：{}", error))?;
+  if saved != secret { return Err("密钥写入校验失败".into()); }
+  Ok(())
 }
 
 #[tauri::command]
@@ -59,7 +62,7 @@ fn has_gateway_secret(gateway_id: String) -> bool {
 #[tauri::command]
 async fn test_gateway(gateway_id: String, base_url: String) -> Result<GatewayTestResult, String> {
   let entry = keyring::Entry::new("clearai", &gateway_id).map_err(|error| error.to_string())?;
-  let key = entry.get_password().map_err(|_| "未找到该网关的 API Key".to_string())?;
+  let key = entry.get_password().map_err(|error| format!("未找到该网关的 API Key（Windows 凭据库：{}）", error))?;
   let endpoint = format!("{}/models", base_url.trim_end_matches('/'));
   let response = reqwest::Client::new()
     .get(endpoint)
