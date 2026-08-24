@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { FallbackRule, Model } from "./types";
 
-const modelCatalog: Model[] = [
+const demoModelCatalog: Model[] = [
   {
     id: "gpt-41",
     gatewayId: "openai-main",
@@ -45,7 +45,7 @@ const modelCatalog: Model[] = [
   },
 ];
 
-const initialRules: FallbackRule[] = [
+const demoInitialRules: FallbackRule[] = [
   {
     sourceModelId: "gpt-41",
     fallbackModelIds: ["claude-sonnet", "gpt-41-mini"],
@@ -64,7 +64,7 @@ const initialRules: FallbackRule[] = [
   { sourceModelId: "deepseek-v3", fallbackModelIds: [], enabled: false },
 ];
 
-const vendors = [
+const demoVendors = [
   {
     id: "openai",
     name: "OpenAI",
@@ -90,6 +90,10 @@ const vendors = [
     accent: "#4461d7",
   },
 ];
+
+const modelCatalog: Model[] = [];
+const initialRules: FallbackRule[] = [];
+const vendors: typeof demoVendors = [];
 
 export default function ModelsView() {
   const [selectedVendor, setSelectedVendor] = useState("all");
@@ -333,11 +337,29 @@ export default function ModelsView() {
       {customGateways.length > 0 && (
         <section className="vendor-card custom-gateway-card">
           <div className="vendor-heading">
-            <span className="vendor-mark" style={{ background: '#5367dc' }}>+</span>
-            <div><h2>我的网关</h2><span>{customGateways.length} 个已保存连接</span></div>
+            <span className="vendor-mark" style={{ background: "#5367dc" }}>
+              +
+            </span>
+            <div>
+              <h2>我的网关</h2>
+              <span>{customGateways.length} 个已保存连接</span>
+            </div>
           </div>
           <div className="gateway-list">
-            {customGateways.map((gateway) => <div className="gateway-block" key={gateway.id}><div className="gateway-heading"><div><strong>{gateway.name}</strong><span>{gateway.baseUrl}</span></div><span className="gateway-status on"><i />已保存</span></div></div>)}
+            {customGateways.map((gateway) => (
+              <div className="gateway-block" key={gateway.id}>
+                <div className="gateway-heading">
+                  <div>
+                    <strong>{gateway.name}</strong>
+                    <span>{gateway.baseUrl}</span>
+                  </div>
+                  <span className="gateway-status on">
+                    <i />
+                    已保存
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
       )}
