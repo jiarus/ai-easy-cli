@@ -13,7 +13,7 @@ fn state_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
   Ok(dir.join("state.json"))
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 struct ChatMessage { role: String, content: String }
 
 #[derive(Debug, Serialize)]
